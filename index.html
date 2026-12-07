@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spliced-lab ECI gain</title>
+<meta name="description" content="How many Epoch Capabilities Index (ECI) points a model gains if it takes the best score of the top three US AI labs' flagship models on every benchmark. All values are in ECI points.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one narrow column. Headline number, one grouped bar chart, the table behind it, caveats. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #16191d;
+  --ink-2: #5b6470;
+  --rule: #dfe3e8;
+  --observed: #1f6fd0;
+  --noise: #a9b1bb;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111418; --surface: #191d23; --ink: #e9ecf0; --ink-2: #98a2ae;
+    --rule: #2b323b; --observed: #5a9ff0; --noise: #5d6672;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111418; --surface: #191d23; --ink: #e9ecf0; --ink-2: #98a2ae;
+  --rule: #2b323b; --observed: #5a9ff0; --noise: #5d6672;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 15px/1.5 var(--font-body);
+}
+main { max-width: 760px; margin: 0 auto; padding: 28px 20px 40px; display: flex; flex-direction: column; gap: 22px; }
+h1 { font-size: 22px; line-height: 1.25; font-weight: 600; margin: 0; text-wrap: balance; }
+.lede { margin: 6px 0 0; color: var(--ink-2); max-width: 65ch; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; }
+.tile b { display: block; font: 500 24px/1.2 var(--font-num); font-variant-numeric: tabular-nums; }
+.tile span { color: var(--ink-2); font-size: 13px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; }
+.card h2 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+.card .sub { color: var(--ink-2); font-size: 13px; margin: 0 0 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink); margin-bottom: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.chart { position: relative; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: var(--font-num); font-size: 11px; fill: var(--ink-2); }
+svg .val { fill: var(--ink); font-weight: 500; }
+svg .grid { stroke: var(--rule); stroke-width: 1; }
+svg .hit { fill: transparent; }
+svg .hit:hover, svg .hit:focus { fill: var(--ink); fill-opacity: .05; outline: none; }
+#tip {
+  position: absolute; pointer-events: none; background: var(--ink); color: var(--bg);
+  font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 6px; max-width: 250px;
+  opacity: 0; transition: opacity .1s; z-index: 2;
+}
+#tip b { font-weight: 600; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+th { color: var(--ink-2); font-weight: 500; vertical-align: bottom; white-space: normal; }
+td.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+td:nth-child(2) { white-space: normal; min-width: 210px; color: var(--ink-2); }
+tr:last-child td { border-bottom: 0; }
+ul { margin: 0; padding-left: 18px; max-width: 68ch; display: flex; flex-direction: column; gap: 8px; }
+.foot { color: var(--ink-2); font-size: 12.5px; max-width: 70ch; margin: 0; }
+@media (max-width: 480px) { .tiles { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { #tip { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Taking the best of three US flagships on every benchmark adds about 1 ECI point</h1>
+    <p class="lede">A heuristic for what stealing from every US lab adds over stealing from one: give a combined model the top score any lab's flagship has on each benchmark, then refit Epoch's Capabilities Index (ECI).</p>
+  </header>
+
+  <section class="tiles" aria-label="Summary">
+    <div class="tile"><b>1.1</b><span>ECI points gained, mean of 7 dates</span></div>
+    <div class="tile"><b>0.5 to 2.3</b><span>ECI points, smallest and largest of the 7 dates</span></div>
+    <div class="tile"><b>0.6</b><span>ECI points left after removing sampling noise, mean of 7 dates</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Gain over the best single flagship, by date</h2>
+    <p class="sub">ECI points. Top three US labs, compared only on benchmarks all three were scored on.</p>
+    <div class="legend">
+      <span><i style="background:var(--observed)"></i>Observed gain</span>
+      <span><i style="background:var(--noise)"></i>Gain from sampling noise alone (simulated)</span>
+    </div>
+    <div class="chart"><svg id="chart" viewBox="0 0 720 300" role="img" aria-label="Grouped bar chart of ECI gain by date; values are in the table below"></svg><div id="tip"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>The numbers</h2>
+    <p class="sub">All values in ECI points. Best single is the top flagship refit on the shared benchmarks, so it can differ from its published ECI by a few tenths.</p>
+    <div class="scroll"><table id="table">
+      <thead><tr><th>Date</th><th>Flagships (published ECI)</th><th>Shared benchmarks</th><th>Best single</th><th>Max of three</th><th>Gain</th><th>Noise alone</th><th>Gain net of noise</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <ul>
+      <li><strong>It is a loose lower bound.</strong> The max only sees one lab beating another on a specific benchmark. If one lab gains 3 points from pretraining data and another gains 3 from RL, both lift every benchmark equally and the max adds nothing, though a model with both might be 3 points better.</li>
+      <li><strong>Largest when labs are tied.</strong> In November 2026 the three flagships sit within 1.5 points and split the benchmarks 9, 5 and 3. In June 2026 one lab led by 3.8 points and the max added 0.6.</li>
+      <li><strong>No sign of real lab specialization.</strong> If each flagship's per-benchmark deviation were independent scatter, the max would add 1.2 points on average, against 1.1 observed.</li>
+    </ul>
+  </section>
+
+  <p class="foot">Data: Epoch AI benchmark data, downloaded 6 December 2026. Benchmark difficulty and slope held at Epoch's published values. A flagship is a lab's highest-ECI model with at least 12 benchmark scores. Noise column: 400 simulations per date in which flagships have no specialization and scores carry only sampling error.</p>
+</main>
+
+<script>
+// net = gain minus noise, computed from unrounded values, so it can differ from the rounded columns by 0.01
+const rows = [
+  { d: "2025-06", f: "o3 (147.0), Gemini 2.5 Pro (144.9), Claude Opus 4 (142.8)", n: 15, single: 146.95, max: 147.58, gain: 0.63, noise: 0.27, net: 0.36 },
+  { d: "2025-09", f: "GPT-5 (150.0), Claude Sonnet 4.5 (147.5), Grok 4 (146.9)", n: 11, single: 148.79, max: 149.45, gain: 0.67, noise: 0.45, net: 0.22 },
+  { d: "2025-12", f: "GPT-5.2 (154.5), Gemini 3 Pro (153.0), Claude Opus 4.5 (151.7)", n: 15, single: 153.62, max: 155.13, gain: 1.51, noise: 0.55, net: 0.96 },
+  { d: "2026-03", f: "GPT-5.4 (157.8), Claude Opus 4.6 (156.2), Gemini 3.1 Pro (156.1)", n: 23, single: 158.01, max: 159.27, gain: 1.27, noise: 0.42, net: 0.84 },
+  { d: "2026-06", f: "Claude Fable 5 (163.9), GPT-5.5 (160.1), Gemini 3.1 Pro (156.1)", n: 20, single: 163.90, max: 164.47, gain: 0.58, noise: 0.12, net: 0.46 },
+  { d: "2026-09", f: "GPT-6 Astra (168.9), Claude Opus 5.5 (168.3), Gemini 3.8 Flash (158.6)", n: 20, single: 168.89, max: 169.42, gain: 0.53, noise: 0.40, net: 0.13 },
+  { d: "2026-11", f: "Claude Fable 5.2 (172.9), Gemini 4 Neon (171.6), GPT-6.2 Astra (171.4)", n: 17, single: 172.57, max: 174.91, gain: 2.33, noise: 0.97, net: 1.36 },
+];
+
+const tbody = document.querySelector("#table tbody");
+for (const r of rows) {
+  const tr = document.createElement("tr");
+  const f1 = v => (Math.round(v * 10 + 1e-6) / 10).toFixed(1); // 146.95 shows as 147.0, not 146.9
+  const cells = [r.d, r.f, r.n, f1(r.single), f1(r.max), f1(r.gain), f1(r.noise), f1(r.net)];
+  cells.forEach((c, i) => {
+    const td = document.createElement("td");
+    td.textContent = c;
+    if (i !== 1) td.className = "num";
+    tr.appendChild(td);
+  });
+  tbody.appendChild(tr);
+}
+
+const svg = document.getElementById("chart");
+const tip = document.getElementById("tip");
+const NS = "http://www.w3.org/2000/svg";
+const W = 720, H = 300, L = 34, R = 8, T = 18, B = 34, YMAX = 2.5;
+const plotW = W - L - R, plotH = H - T - B;
+const y = v => T + plotH * (1 - v / YMAX);
+const el = (name, attrs, text) => {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  svg.appendChild(e);
+  return e;
+};
+// bar with a rounded data end, square at the baseline
+const bar = (x, w, v, fill) => {
+  const top = y(v), base = y(0), r = Math.min(4, w / 2, base - top);
+  el("path", { d: `M${x},${base}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${base}Z`, fill });
+};
+for (let v = 0; v <= YMAX; v += 0.5) {
+  el("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) });
+  el("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, v.toFixed(1));
+}
+const band = plotW / rows.length, bw = Math.min(30, band * 0.3), gap = 2;
+rows.forEach((r, i) => {
+  const cx = L + band * (i + 0.5);
+  bar(cx - bw - gap / 2, bw, r.gain, "var(--observed)");
+  bar(cx + gap / 2, bw, r.noise, "var(--noise)");
+  el("text", { class: "val", x: cx - bw / 2 - gap / 2, y: y(r.gain) - 5, "text-anchor": "middle" }, r.gain.toFixed(1));
+  el("text", { x: cx, y: H - B + 18, "text-anchor": "middle" }, r.d);
+  const hit = el("rect", { class: "hit", x: cx - band / 2 + 2, y: T, width: band - 4, height: plotH, rx: 4, tabindex: 0 });
+  const show = () => {
+    tip.innerHTML = `<b>${r.d}</b> · ${r.n} shared benchmarks<br>Observed gain: <b>${r.gain.toFixed(2)}</b> points<br>Noise alone: ${r.noise.toFixed(2)} points<br>Net of noise: ${r.net.toFixed(2)} points<br><span style="opacity:.75">${r.f}</span>`;
+    const box = svg.getBoundingClientRect(), frac = cx / W;
+    tip.style.left = Math.max(0, Math.min(box.width - 250, frac * box.width - 125)) + "px";
+    tip.style.top = "0px";
+    tip.style.opacity = 1;
+  };
+  const hide = () => { tip.style.opacity = 0; };
+  hit.addEventListener("mouseenter", show);
+  hit.addEventListener("focus", show);
+  hit.addEventListener("mouseleave", hide);
+  hit.addEventListener("blur", hide);
+});
+</script>
+</body>
+</html>
