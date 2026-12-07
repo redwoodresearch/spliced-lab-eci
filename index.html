@@ -80,14 +80,14 @@ ul { margin: 0; padding-left: 18px; max-width: 68ch; display: flex; flex-directi
 <body>
 <main>
   <header>
-    <h1>Taking the best of three US flagships on every benchmark adds about 1 ECI point</h1>
-    <p class="lede">A heuristic for what stealing from every US lab adds over stealing from one: give a combined model the top score any lab's flagship has on each benchmark, then refit Epoch's Capabilities Index (ECI).</p>
+    <h1>Taking the best of three US flagships on every benchmark adds about 0.6 ECI points</h1>
+    <p class="lede">A heuristic for what stealing from every US lab adds over stealing from one: give a combined model the top score any lab's flagship has on each benchmark, then refit Epoch's Capabilities Index (ECI). The raw gain averages 1.1 points, and about half of that is what sampling noise alone produces, which leaves 0.6.</p>
   </header>
 
   <section class="tiles" aria-label="Summary">
-    <div class="tile"><b>1.1</b><span>ECI points gained, mean of 7 dates</span></div>
-    <div class="tile"><b>0.5 to 2.3</b><span>ECI points, smallest and largest of the 7 dates</span></div>
-    <div class="tile"><b>0.6</b><span>ECI points left after removing sampling noise, mean of 7 dates</span></div>
+    <div class="tile"><b>0.6</b><span>ECI points gained after removing sampling noise, mean of 7 dates</span></div>
+    <div class="tile"><b>1.1</b><span>ECI points before removing noise, mean of 7 dates</span></div>
+    <div class="tile"><b>0.1 to 1.4</b><span>ECI points after removing noise, smallest and largest of the 7 dates</span></div>
   </section>
 
   <section class="card">
@@ -112,8 +112,8 @@ ul { margin: 0; padding-left: 18px; max-width: 68ch; display: flex; flex-directi
   <section>
     <ul>
       <li><strong>It is a loose lower bound.</strong> The max only sees one lab beating another on a specific benchmark. If one lab gains 3 points from pretraining data and another gains 3 from RL, both lift every benchmark equally and the max adds nothing, though a model with both might be 3 points better.</li>
-      <li><strong>Largest when labs are tied.</strong> In November 2026 the three flagships sit within 1.5 points and split the benchmarks 9, 5 and 3. In June 2026 one lab led by 3.8 points and the max added 0.6.</li>
-      <li><strong>No sign of real lab specialization.</strong> If each flagship's per-benchmark deviation were independent scatter, the max would add 1.2 points on average, against 1.1 observed.</li>
+      <li><strong>Largest when labs are tied.</strong> In November 2026 the three flagships sit within 1.5 points and split the benchmarks 9, 5 and 3, and the raw gain was 2.3. In June 2026 one lab led by 3.8 points and the raw gain was 0.6.</li>
+      <li><strong>No sign of real lab specialization.</strong> If each flagship's per-benchmark deviation were independent scatter, the max would add 1.2 points on average, against a raw gain of 1.1 observed.</li>
     </ul>
   </section>
 
